@@ -1,6 +1,6 @@
 use rand::rngs::OsRng;
 use rand::RngCore;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::crypto::gf256::Gf256;
 
@@ -77,7 +77,7 @@ pub fn split_secret(
     let mut shares: Vec<Share> = (1..=total_shares)
         .map(|i| Share {
             index: i as u8,
-            values: Vec::with_capacity(secret.len()),
+            values: Zeroizing::new(Vec::with_capacity(secret.len())),
         })
         .collect();
 
