@@ -21,7 +21,7 @@ jobs:
           components: rustfmt
 
       - name: Run tests
-        run: cargo test --locked
+        run: cargo test
       
       - name: Build release version
         run: cargo build --locked --release
