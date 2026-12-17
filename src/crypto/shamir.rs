@@ -9,7 +9,7 @@ pub struct Share {
     /// Координата x в диапазоне 1..=255 (0 зарезервирован под секрет).
     pub index: u8,
     /// Значения P(index) для каждого байта секрета.
-    pub values: Vec<u8>,
+    pub values: Zeroizing<Vec<u8>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
