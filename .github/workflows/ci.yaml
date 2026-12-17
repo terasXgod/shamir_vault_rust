@@ -1,0 +1,27 @@
+name: Rust CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+
+  check:
+    name: build check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+      
+      - name: Rust install
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Run tests
+        run: cargo test
+      
+      - name: Build release version
+        run: cargo build --locked --release
