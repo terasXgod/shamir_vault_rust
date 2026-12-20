@@ -20,6 +20,9 @@ jobs:
         with:
           components: rustfmt
 
+      - name: Check formatting
+        run: cargo fmt --check
+
       - name: Run tests
         run: cargo test
       

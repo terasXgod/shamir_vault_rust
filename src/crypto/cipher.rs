@@ -1,9 +1,10 @@
 use chacha20poly1305::{
-    aead::{Aead, KeyInit, OsRng},
     ChaCha20Poly1305, Nonce,
+    aead::{Aead, KeyInit, OsRng},
 };
 use rand::RngCore;
-use zeroize::Zeroizing;
+
+use crate::secure::SecretBytes;
 
 const NONCE_LEN: usize = 12;
 
@@ -11,6 +12,7 @@ const NONCE_LEN: usize = 12;
 pub enum CipherError {
     InvalidKeyLength(usize),
     CiphertextTooShort,
+    RandomnessUnavailable,
     EncryptionFailed,
     DecryptionFailed,
 }
@@ -22,10 +24,13 @@ pub fn encrypt(key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, CipherError> {
         return Err(CipherError::InvalidKeyLength(key.len()));
     }
 
-    let cipher = ChaCha20Poly1305::new_from_slice(key).map_err(|_| CipherError::EncryptionFailed)?;
+    let cipher =
+        ChaCha20Poly1305::new_from_slice(key).map_err(|_| CipherError::EncryptionFailed)?;
 
     let mut nonce_bytes = [0u8; NONCE_LEN];
-    OsRng.fill_bytes(&mut nonce_bytes);
+    OsRng
+        .try_fill_bytes(&mut nonce_bytes)
+        .map_err(|_| CipherError::RandomnessUnavailable)?;
     let nonce = Nonce::from_slice(&nonce_bytes);
 
     let ciphertext = cipher
@@ -42,7 +47,7 @@ pub fn encrypt(key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, CipherError> {
 
 /// Расшифровывает данные, созданные функцией `encrypt`.
 /// Возвращает буфер в `Zeroizing`, чтобы он затёрся при дропе.
-pub fn decrypt(key: &[u8], payload: &[u8]) -> Result<Zeroizing<Vec<u8>>, CipherError> {
+pub fn decrypt(key: &[u8], payload: &[u8]) -> Result<SecretBytes, CipherError> {
     if key.len() != 32 {
         return Err(CipherError::InvalidKeyLength(key.len()));
     }
@@ -51,14 +56,15 @@ pub fn decrypt(key: &[u8], payload: &[u8]) -> Result<Zeroizing<Vec<u8>>, CipherE
     }
 
     let (nonce_bytes, ciphertext) = payload.split_at(NONCE_LEN);
-    let cipher = ChaCha20Poly1305::new_from_slice(key).map_err(|_| CipherError::DecryptionFailed)?;
+    let cipher =
+        ChaCha20Poly1305::new_from_slice(key).map_err(|_| CipherError::DecryptionFailed)?;
     let nonce = Nonce::from_slice(nonce_bytes);
 
     let plaintext = cipher
         .decrypt(nonce, ciphertext)
         .map_err(|_| CipherError::DecryptionFailed)?;
 
-    Ok(Zeroizing::new(plaintext))
+    Ok(SecretBytes::new(plaintext))
 }
 
 #[cfg(test)]
